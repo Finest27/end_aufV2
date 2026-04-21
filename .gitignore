@@ -1,0 +1,14 @@
+# Binaries
+*.exe
+*.exe~
+bot.exe
+test_build.exe
+
+# SQLite databases
+*.db
+*.db-shm
+*.db-wal
+
+# Temporary files
+temp_image.jpg
+thepress_bot_go/internal/infra/api/static/temp_image.jpg
