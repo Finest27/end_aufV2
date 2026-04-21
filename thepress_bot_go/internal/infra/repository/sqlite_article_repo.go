@@ -42,10 +42,10 @@ func (r *SQLiteArticleRepository) Update(ctx context.Context, a *models.Article)
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	query := `UPDATE articles SET status = ?, rewritten_content = ?, meta_description = ?, focus_keywords = ?,
+	query := `UPDATE articles SET title = ?, status = ?, rewritten_content = ?, meta_description = ?, focus_keywords = ?,
                 slug = ?, category = ?, tags = ?, image_alt = ?, category_id = ?, retry_count = ?, next_retry_at = ?, publish_date = ?
                 WHERE id = ?`
-	_, err := r.db.ExecContext(ctx, query, a.Status, a.RewrittenContent, a.MetaDescription, a.FocusKeywords,
+	_, err := r.db.ExecContext(ctx, query, a.Title, a.Status, a.RewrittenContent, a.MetaDescription, a.FocusKeywords,
 		a.Slug, a.Category, a.Tags, a.ImageAlt, a.CategoryID, a.RetryCount, a.NextRetryAt, a.PublishDate, a.ID)
 
 	if err == nil {

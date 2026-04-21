@@ -88,6 +88,7 @@ async function loadSettings() {
         if (document.getElementById('set-wp-url')) document.getElementById('set-wp-url').value = settings.wordpress?.url || "";
         if (document.getElementById('set-wp-user')) document.getElementById('set-wp-user').value = settings.wordpress?.username || "";
         if (document.getElementById('set-wp-pass')) document.getElementById('set-wp-pass').value = settings.wordpress?.app_password || "";
+        if (document.getElementById('set-ai-tool')) document.getElementById('set-ai-tool').value = settings.ai?.tool || "nvidia";
         if (document.getElementById('set-api-nvidia')) document.getElementById('set-api-nvidia').value = settings.ai?.nvidia_api_key || "";
         if (document.getElementById('set-api-modelslab')) document.getElementById('set-api-modelslab').value = settings.ai?.modelslab_api_key || "";
         if (document.getElementById('set-bot-mins')) document.getElementById('set-bot-mins').value = settings.bot?.run_interval_minutes || 10;
@@ -157,7 +158,7 @@ async function saveSettings(e) {
                 app_password: document.getElementById('set-wp-pass').value || current.wordpress?.app_password
             },
             ai: {
-                tool: "nvidia",
+                tool: document.getElementById('set-ai-tool').value || current.ai?.tool || "nvidia",
                 nvidia_api_key: document.getElementById('set-api-nvidia').value || current.ai?.nvidia_api_key,
                 modelslab_api_key: document.getElementById('set-api-modelslab').value || current.ai?.modelslab_api_key
             },
@@ -222,14 +223,25 @@ async function checkStatus() {
 }
 
 function updateUI(running) {
+    const heroBtn = document.getElementById("hero-action-btn");
     if (running) {
         startBtn.classList.add("hidden"); stopBtn.classList.remove("hidden");
         statusText.innerText = "Աշխատում է"; dot.classList.add("bg-emerald-500", "animate-pulse"); dot.classList.remove("bg-rose-500");
-        if(heroStatus) heroStatus.innerText = "Active";
+        if(heroStatus) heroStatus.innerText = "Ակտիվ (Active)";
+        if(heroBtn) {
+            heroBtn.innerText = "Կանգնեցնել աշխատանքը";
+            heroBtn.classList.remove("bg-indigo-600", "hover:bg-indigo-500");
+            heroBtn.classList.add("bg-rose-600", "hover:bg-rose-500");
+        }
     } else {
         startBtn.classList.remove("hidden"); stopBtn.classList.add("hidden");
         statusText.innerText = "Կանգնեցված է"; dot.classList.remove("bg-emerald-500", "animate-pulse"); dot.classList.add("bg-rose-500");
-        if(heroStatus) heroStatus.innerText = "Idle";
+        if(heroStatus) heroStatus.innerText = "Անգործ (Idle)";
+        if(heroBtn) {
+            heroBtn.innerText = "Սկսել աշխատանքը";
+            heroBtn.classList.remove("bg-rose-600", "hover:bg-rose-500");
+            heroBtn.classList.add("bg-indigo-600", "hover:bg-indigo-500");
+        }
     }
 }
 
