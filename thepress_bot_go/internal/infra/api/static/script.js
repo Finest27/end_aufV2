@@ -86,8 +86,11 @@ async function loadSettings() {
         if (!settings || Object.keys(settings).length === 0) return;
 
         if (document.getElementById('set-wp-url')) document.getElementById('set-wp-url').value = settings.wordpress?.url || "";
+        if (document.getElementById('footer-wp-url')) document.getElementById('footer-wp-url').innerText = settings.wordpress?.url || "...";
         if (document.getElementById('set-wp-user')) document.getElementById('set-wp-user').value = settings.wordpress?.username || "";
         if (document.getElementById('set-wp-pass')) document.getElementById('set-wp-pass').value = settings.wordpress?.app_password || "";
+        if (document.getElementById('set-ai-tool')) document.getElementById('set-ai-tool').value = settings.ai?.tool || "nvidia";
+        if (document.getElementById('footer-ai-engine')) document.getElementById('footer-ai-engine').innerText = (settings.ai?.tool === 'nvidia' ? 'NVIDIA (Gemma-3)' : settings.ai?.tool) || "...";
         if (document.getElementById('set-api-nvidia')) document.getElementById('set-api-nvidia').value = settings.ai?.nvidia_api_key || "";
         if (document.getElementById('set-api-modelslab')) document.getElementById('set-api-modelslab').value = settings.ai?.modelslab_api_key || "";
         if (document.getElementById('set-bot-mins')) document.getElementById('set-bot-mins').value = settings.bot?.run_interval_minutes || 10;
@@ -157,7 +160,7 @@ async function saveSettings(e) {
                 app_password: document.getElementById('set-wp-pass').value || current.wordpress?.app_password
             },
             ai: {
-                tool: "nvidia",
+                tool: document.getElementById('set-ai-tool')?.value || "nvidia",
                 nvidia_api_key: document.getElementById('set-api-nvidia').value || current.ai?.nvidia_api_key,
                 modelslab_api_key: document.getElementById('set-api-modelslab').value || current.ai?.modelslab_api_key
             },

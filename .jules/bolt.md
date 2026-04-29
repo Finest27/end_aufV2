@@ -1,0 +1,3 @@
+## 2026-04-29 - [SQLite N+1 Count Optimization]
+**Learning:** SQLite database interaction through SQLX in `GetStats` previously used 3 separate `GetContext` calls to calculate status counts (published, pending, failed). Each call added latency due to network/socket round-trips and repeated query planning.
+**Action:** Replace multiple `COUNT(*)` queries with a single query using `SUM(CASE WHEN ... THEN 1 ELSE 0 END)` combined with `COALESCE` to handle `NULL` cases when tables are empty. This pattern should be consistently applied wherever multiple aggregates are retrieved from the same table in this application.
