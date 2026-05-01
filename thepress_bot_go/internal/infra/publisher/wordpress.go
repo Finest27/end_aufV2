@@ -10,8 +10,8 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
 	"regexp"
+	"strings"
 	"sync"
 	"time"
 
@@ -192,17 +192,17 @@ func (wp *WPClient) ProcessInlineImages(html string) (string, error) {
 }
 
 func (wp *WPClient) Publish(article *models.Article, catID int) (string, error) {
-        finalTitle := article.Title
-        finalContent := article.RewrittenContent.String
-        
-        re := regexp.MustCompile("(?i)<h1>(.*?)</h1>")
-        matches := re.FindStringSubmatch(finalContent)
-        if len(matches) > 1 {
-                finalTitle = matches[1]
-                finalContent = re.ReplaceAllString(finalContent, "")
-        }
-        article.Title = finalTitle
-        article.RewrittenContent.String = finalContent
+	finalTitle := article.Title
+	finalContent := article.RewrittenContent.String
+
+	re := regexp.MustCompile("(?i)<h1>(.*?)</h1>")
+	matches := re.FindStringSubmatch(finalContent)
+	if len(matches) > 1 {
+		finalTitle = matches[1]
+		finalContent = re.ReplaceAllString(finalContent, "")
+	}
+	article.Title = finalTitle
+	article.RewrittenContent.String = finalContent
 
 	utils.BroadcastLog("[PUBLISHER] Ուղարկվում է WordPress -> %s", article.Title)
 	content, err := wp.ProcessInlineImages(article.RewrittenContent.String)
@@ -211,7 +211,7 @@ func (wp *WPClient) Publish(article *models.Article, catID int) (string, error) 
 		utils.BroadcastLog("[PUBLISHER WARNING] Failed to process inline images: %v", err)
 		content = article.RewrittenContent.String
 	}
-	
+
 	featID := 0
 	if article.ImageURL.Valid {
 		id, err := wp.UploadImageFromURL(article.ImageURL.String, article.ImageAlt.String)
@@ -259,4 +259,3 @@ func (wp *WPClient) Publish(article *models.Article, catID int) (string, error) 
 	}
 	return result.Link, nil
 }
-
