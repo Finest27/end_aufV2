@@ -1,0 +1,3 @@
+## 2024-05-01 - [Single Query Optimization for SQLite with sqlx]
+**Learning:** [Multiple aggregate queries (`COUNT(*)`) on the same table using SQLX should be combined into a single query using conditional aggregation (e.g. `SUM(CASE WHEN ... THEN 1 ELSE 0 END)` or `COUNT(CASE WHEN ... THEN 1 END)`) to reduce network/socket latency and query planning overhead. This is particularly relevant given this application's use of SQLite, where concurrent reads/locks can add overhead and a single pass is significantly faster.]
+**Action:** [When implementing multiple aggregate queries on the same table for reporting/statistics, group them into a single SELECT query using conditional aggregation.]

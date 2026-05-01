@@ -44,7 +44,7 @@ func (u *ArticleUseCase) ExecuteScrapeCycle(ctx context.Context, cfg config.Conf
 		case <-ctx.Done():
 			return startIndex
 		default:
-			utils.BroadcastLog("[SYSTEM] Ստուգում ենք RSS թեման: %s", topic.Name) 
+			utils.BroadcastLog("[SYSTEM] Ստուգում ենք RSS թեման: %s", topic.Name)
 			scraperService, err := u.factory.CreateScraper()
 			if err != nil {
 				utils.BroadcastLog("[SYSTEM ERROR] Failed to create scraper: %v", err)
@@ -99,7 +99,7 @@ func (u *ArticleUseCase) ExecuteScrapeCycle(ctx context.Context, cfg config.Conf
 						continue
 					}
 
-					if len(content) < cfg.Advanced.MinArticleLen {        
+					if len(content) < cfg.Advanced.MinArticleLen {
 						continue
 					}
 

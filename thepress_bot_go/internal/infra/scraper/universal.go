@@ -1,10 +1,11 @@
 package scraper
+
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
-	"net/url"
 
 	"github.com/go-rod/rod"
 	"github.com/go-shiori/go-readability"
@@ -40,14 +41,14 @@ func (s *UniversalScraper) Scrape(ctx context.Context, rawURL string) (string, s
 	selectorsToPoll := []string{"article", "main", ".post-content", ".article-body", ".entry-content"}
 	pollCtx, cancelPoll := context.WithTimeout(ctx, 15*time.Second)
 	defer cancelPoll()
-	
+
 	for _, sel := range selectorsToPoll {
 		if _, err := page.Context(pollCtx).Element(sel); err == nil {
 			utils.BroadcastLog("[SCRAPER] Selective element polling found: %s", sel)
 			break
 		}
 	}
-	
+
 	// Slight buffer for image loading inside the found element
 	time.Sleep(1 * time.Second)
 
@@ -74,7 +75,7 @@ func (s *UniversalScraper) Scrape(ctx context.Context, rawURL string) (string, s
 	// Security/Quality Gate: Block Bot Protection & Access Denied pages
 	lowerContent := strings.ToLower(article.TextContent)
 	lowerTitle := strings.ToLower(article.Title)
-	
+
 	blockedPhrases := []string{
 		"access to this page has been denied",
 		"please enable javascript and cookies",
