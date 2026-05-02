@@ -1,0 +1,3 @@
+## 2024-05-02 - SQLite Aggregate Query Optimization
+**Learning:** Using multiple aggregate queries (e.g., `COUNT(*)`) sequentially on the same SQLite table requires multiple table/index scans, which adds latency and hurts performance. This is particularly noticeable when querying stats like the number of published, pending, and failed articles.
+**Action:** Use conditional aggregation (e.g., `COALESCE(SUM(CASE WHEN ... THEN 1 ELSE 0 END), 0)`) to combine multiple aggregations into a single query. This reduces it to a single pass, significantly improving database performance, especially for larger tables. This pattern is noted as highly recommended for SQLite interactions within this codebase.
