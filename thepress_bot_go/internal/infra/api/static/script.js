@@ -102,7 +102,7 @@ async function loadSettings() {
 
         if (footerWpUrl) footerWpUrl.innerText = settings.wordpress?.url || "Կարգավորված չէ";
         if (footerAiEngine) {
-            let textModel = "Llama 3.1 (Nvidia NIM)";
+            let textModel = "Gemma-3 (Nvidia NIM)";
             let imgModel = settings.ai?.modelslab_api_key ? 'ModelsLab SDXL' : 'Nvidia ImageGen';
             footerAiEngine.innerText = `${textModel} / ${imgModel}`;
         }
@@ -157,7 +157,7 @@ async function saveSettings(e) {
                 app_password: document.getElementById('set-wp-pass').value || current.wordpress?.app_password
             },
             ai: {
-                tool: "nvidia",
+                tool: document.getElementById('set-ai-tool') ? document.getElementById('set-ai-tool').value : "nvidia",
                 nvidia_api_key: document.getElementById('set-api-nvidia').value || current.ai?.nvidia_api_key,
                 modelslab_api_key: document.getElementById('set-api-modelslab').value || current.ai?.modelslab_api_key
             },
@@ -225,11 +225,21 @@ function updateUI(running) {
     if (running) {
         startBtn.classList.add("hidden"); stopBtn.classList.remove("hidden");
         statusText.innerText = "Աշխատում է"; dot.classList.add("bg-emerald-500", "animate-pulse"); dot.classList.remove("bg-rose-500");
-        if(heroStatus) heroStatus.innerText = "Active";
+        if(heroStatus) heroStatus.innerText = "Ակտիվ";
+        const dashBtn = document.getElementById('dash-start-btn');
+        if(dashBtn) {
+            dashBtn.innerText = "Կանգնեցնել";
+            dashBtn.className = "px-12 py-4 bg-rose-600 hover:bg-rose-500 text-white rounded-[1.5rem] font-800 shadow-2xl uppercase tracking-widest text-sm";
+        }
     } else {
         startBtn.classList.remove("hidden"); stopBtn.classList.add("hidden");
         statusText.innerText = "Կանգնեցված է"; dot.classList.remove("bg-emerald-500", "animate-pulse"); dot.classList.add("bg-rose-500");
-        if(heroStatus) heroStatus.innerText = "Idle";
+        if(heroStatus) heroStatus.innerText = "Անգործ";
+        const dashBtn = document.getElementById('dash-start-btn');
+        if(dashBtn) {
+            dashBtn.innerText = "Սկսել աշխատանքը";
+            dashBtn.className = "px-12 py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-[1.5rem] font-800 shadow-2xl uppercase tracking-widest text-sm";
+        }
     }
 }
 

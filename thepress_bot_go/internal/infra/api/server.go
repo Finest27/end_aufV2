@@ -256,8 +256,10 @@ func (s *Server) handlePostSettings(c *fiber.Ctx) error {
 	if err := c.BodyParser(&cfg); err != nil {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid JSON"})
 	}
-	if _, err := url.ParseRequestURI(cfg.WordPress.URL); err != nil {
-		return c.Status(400).JSON(fiber.Map{"error": "Invalid WordPress URL"})
+	if cfg.WordPress.URL != "" {
+		if _, err := url.ParseRequestURI(cfg.WordPress.URL); err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "Invalid WordPress URL"})
+		}
 	}
 	if err := config.Save(cfg); err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
