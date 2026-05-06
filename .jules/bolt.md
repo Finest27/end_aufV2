@@ -1,0 +1,3 @@
+## 2023-10-27 - [Optimize Database Aggregation Queries]
+**Learning:** Using conditional aggregation (`COALESCE(SUM(CASE WHEN ... THEN 1 ELSE 0 END), 0)`) is an effective way to combine multiple `COUNT(*)` queries with different conditions on the same table into a single database round-trip, reducing latency and avoiding NULL returns when the table is empty. This is especially relevant for SQLite databases when accessed using sqlx, avoiding lock contention and context-switching overhead.
+**Action:** Consolidate multiple aggregate queries on the same table into a single query using conditional aggregation wherever feasible, especially in performance-critical paths or dashboards.
