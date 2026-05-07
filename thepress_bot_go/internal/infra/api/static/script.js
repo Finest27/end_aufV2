@@ -196,7 +196,7 @@ async function pollQueue() {
             let statusBadge = isFailed ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
 
             let safeTitle = escapeHTML(item.title);
-            let imgUrl = item.image_url?.String || item.image_url || "";
+            let imgUrl = (item.image_url && item.image_url.Valid) ? item.image_url.String : (typeof item.image_url === 'string' ? item.image_url : "");
             let safeImageUrl = escapeHTML(imgUrl);
 
             tr.innerHTML = `
@@ -266,7 +266,8 @@ async function publishItem(id) {
 function showPreview(item) {
     currentArticleId = item.id;
     document.getElementById('prev-title').innerText = item.title;
-    document.getElementById('prev-content').innerHTML = item.rewritten_content?.String || item.content;
+    let content = (item.rewritten_content && item.rewritten_content.Valid) ? item.rewritten_content.String : item.content;
+    document.getElementById('prev-content').innerHTML = content;
     
     const badgesContainer = document.getElementById('prev-badges');
     if (badgesContainer) {
@@ -278,15 +279,16 @@ function showPreview(item) {
             span.innerText = text;
             badgesContainer.appendChild(span);
         };
-        addBadge(item.category?.String, 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20');
-        if (item.focus_keywords?.String) {
+        let category = (item.category && item.category.Valid) ? item.category.String : "";
+        addBadge(category, 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20');
+        if (item.focus_keywords && item.focus_keywords.Valid && item.focus_keywords.String) {
             item.focus_keywords.String.split(',').forEach(k => addBadge(k.trim(), 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'));
         }
     }
     
     window.currentArticleData = item;
 
-    let imgUrl = item.image_url?.String || item.image_url || "";
+    let imgUrl = (item.image_url && item.image_url.Valid) ? item.image_url.String : (typeof item.image_url === 'string' ? item.image_url : "");
     document.getElementById('prev-image').src = imgUrl;
     document.getElementById('prev-image').style.display = imgUrl ? 'block' : 'none';
     
@@ -297,10 +299,11 @@ function showPreview(item) {
 function openEditModal() {
     const item = window.currentArticleData || {};
     document.getElementById('edit-title').value = item.title || "";
-    document.getElementById('edit-content').value = item.rewritten_content?.String || item.content || "";
-    if(document.getElementById('edit-meta')) document.getElementById('edit-meta').value = item.meta_description?.String || "";
-    if(document.getElementById('edit-keywords')) document.getElementById('edit-keywords').value = item.focus_keywords?.String || "";
-    if(document.getElementById('edit-tags')) document.getElementById('edit-tags').value = item.tags?.String || "";
+    let content = (item.rewritten_content && item.rewritten_content.Valid) ? item.rewritten_content.String : (item.content || "");
+    document.getElementById('edit-content').value = content;
+    if(document.getElementById('edit-meta')) document.getElementById('edit-meta').value = (item.meta_description && item.meta_description.Valid) ? item.meta_description.String : "";
+    if(document.getElementById('edit-keywords')) document.getElementById('edit-keywords').value = (item.focus_keywords && item.focus_keywords.Valid) ? item.focus_keywords.String : "";
+    if(document.getElementById('edit-tags')) document.getElementById('edit-tags').value = (item.tags && item.tags.Valid) ? item.tags.String : "";
     
     document.getElementById('edit-modal').classList.remove('hidden');
 }
