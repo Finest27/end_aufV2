@@ -14,6 +14,18 @@ const WS_MAX_DELAY = 30000;
 let currentArticleId = null;
 let queueInterval = null;
 
+// ⚡ Bolt: helper to properly serialize string to Go's sql.NullString matching struct
+function toNullStr(val) {
+    return { String: val || "", Valid: true };
+}
+
+// ⚡ Bolt: helper to properly unpack Go's sql.NullString back to normal string
+function getNullStr(obj) {
+    if (!obj) return "";
+    if (typeof obj === 'string') return obj;
+    return obj.String || "";
+}
+
 function initWS() {
     const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
     const wsUrl = protocol + "://" + window.location.host + "/ws/logs";
@@ -186,6 +198,10 @@ async function pollQueue() {
         const queue = await r.json();
         if (!queueBody) return;
         queueBody.innerHTML = queue.length ? "" : '<tr><td colspan="4" class="py-12 text-center text-slate-500 italic">Հերթը դատարկ է</td></tr>';
+
+        // ⚡ Bolt: Use DocumentFragment to batch DOM insertions, minimizing costly layout reflows
+        const fragment = document.createDocumentFragment();
+
         queue.forEach(item => {
             const tr = document.createElement('tr');
             tr.className = "border-b border-white/[0.02] hover:bg-white/[0.01] transition-colors cursor-pointer";
@@ -208,8 +224,12 @@ async function pollQueue() {
                     <button onclick="deleteItem(${item.id})" class="text-rose-400 hover:text-white"><i class="fa-solid fa-trash"></i></button>
                 </td>
             `;
-            queueBody.appendChild(tr);
+            fragment.appendChild(tr);
         });
+
+        if (queue.length > 0) {
+            queueBody.appendChild(fragment);
+        }
     } catch(e) {}
 }
 
@@ -266,7 +286,7 @@ async function publishItem(id) {
 function showPreview(item) {
     currentArticleId = item.id;
     document.getElementById('prev-title').innerText = item.title;
-    document.getElementById('prev-content').innerHTML = item.rewritten_content?.String || item.content;
+    document.getElementById('prev-content').innerHTML = getNullStr(item.rewritten_content) || item.content;
     
     const badgesContainer = document.getElementById('prev-badges');
     if (badgesContainer) {
@@ -278,15 +298,16 @@ function showPreview(item) {
             span.innerText = text;
             badgesContainer.appendChild(span);
         };
-        addBadge(item.category?.String, 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20');
-        if (item.focus_keywords?.String) {
-            item.focus_keywords.String.split(',').forEach(k => addBadge(k.trim(), 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'));
+        addBadge(getNullStr(item.category), 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20');
+        let keywords = getNullStr(item.focus_keywords);
+        if (keywords) {
+            keywords.split(',').forEach(k => addBadge(k.trim(), 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'));
         }
     }
     
     window.currentArticleData = item;
 
-    let imgUrl = item.image_url?.String || item.image_url || "";
+    let imgUrl = getNullStr(item.image_url) || item.image_url || "";
     document.getElementById('prev-image').src = imgUrl;
     document.getElementById('prev-image').style.display = imgUrl ? 'block' : 'none';
     
@@ -297,10 +318,10 @@ function showPreview(item) {
 function openEditModal() {
     const item = window.currentArticleData || {};
     document.getElementById('edit-title').value = item.title || "";
-    document.getElementById('edit-content').value = item.rewritten_content?.String || item.content || "";
-    if(document.getElementById('edit-meta')) document.getElementById('edit-meta').value = item.meta_description?.String || "";
-    if(document.getElementById('edit-keywords')) document.getElementById('edit-keywords').value = item.focus_keywords?.String || "";
-    if(document.getElementById('edit-tags')) document.getElementById('edit-tags').value = item.tags?.String || "";
+    document.getElementById('edit-content').value = getNullStr(item.rewritten_content) || item.content || "";
+    if(document.getElementById('edit-meta')) document.getElementById('edit-meta').value = getNullStr(item.meta_description) || "";
+    if(document.getElementById('edit-keywords')) document.getElementById('edit-keywords').value = getNullStr(item.focus_keywords) || "";
+    if(document.getElementById('edit-tags')) document.getElementById('edit-tags').value = getNullStr(item.tags) || "";
     
     document.getElementById('edit-modal').classList.remove('hidden');
 }
@@ -309,10 +330,10 @@ async function saveEdit() {
     if (!currentArticleId) return;
     const updated = {
         title: document.getElementById('edit-title').value,
-        rewritten_content: document.getElementById('edit-content').value,
-        meta_description: document.getElementById('edit-meta') ? document.getElementById('edit-meta').value : "",
-        focus_keywords: document.getElementById('edit-keywords') ? document.getElementById('edit-keywords').value : "",
-        tags: document.getElementById('edit-tags') ? document.getElementById('edit-tags').value : ""
+        rewritten_content: toNullStr(document.getElementById('edit-content').value),
+        meta_description: document.getElementById('edit-meta') ? toNullStr(document.getElementById('edit-meta').value) : null,
+        focus_keywords: document.getElementById('edit-keywords') ? toNullStr(document.getElementById('edit-keywords').value) : null,
+        tags: document.getElementById('edit-tags') ? toNullStr(document.getElementById('edit-tags').value) : null
     };
     const r = await fetch(`/api/queue/${currentArticleId}`, {
         method: "PUT",
