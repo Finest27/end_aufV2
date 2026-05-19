@@ -1,0 +1,3 @@
+## 2025-05-23 - Optimize Frontend Rendering & Binding
+**Learning:** In the Vanilla JS frontend, rendering large collections sequentially causes reflow bottlenecks. In addition, when pulling fields mapped to Go `sql.NullString` (which serialize to JSON objects like `{"String":"val","Valid":true}`), failing to unpack them results in `[object Object]` displaying in the UI instead of the underlying value.
+**Action:** Implemented `getNullStr(obj)` to safely unpack `sql.NullString` serializations on the client. Updated `pollQueue()` to batch list updates using `DocumentFragment` to minimize reflow, as instructed in memory.
