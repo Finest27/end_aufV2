@@ -120,12 +120,28 @@ func (r *SQLiteArticleRepository) GetRelated(ctx context.Context, id int64, limi
 func (r *SQLiteArticleRepository) GetStats(ctx context.Context) (published, pending, failed int, err error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
-	err = r.db.GetContext(ctx, &published, "SELECT COUNT(*) FROM articles WHERE status = 'published'")
-	if err != nil { return }
-	err = r.db.GetContext(ctx, &pending, "SELECT COUNT(*) FROM articles WHERE status IN ('pending', 'rewritten')")
-	if err != nil { return }
-	err = r.db.GetContext(ctx, &failed, "SELECT COUNT(*) FROM articles WHERE status = 'failed'")
-	return
+
+	// ⚡ Bolt: Consolidated 3 separate COUNT(*) queries into a single query using conditional aggregation.
+	// This replaces 3 full table scans with just 1, significantly reducing database I/O for dashboard stats.
+	var stats struct {
+		Published int `db:"published"`
+		Pending   int `db:"pending"`
+		Failed    int `db:"failed"`
+	}
+
+	query := `
+		SELECT
+			COUNT(CASE WHEN status = 'published' THEN 1 END) as published,
+			COUNT(CASE WHEN status IN ('pending', 'rewritten') THEN 1 END) as pending,
+			COUNT(CASE WHEN status = 'failed' THEN 1 END) as failed
+		FROM articles
+	`
+	err = r.db.GetContext(ctx, &stats, query)
+	if err != nil {
+		return 0, 0, 0, err
+	}
+
+	return stats.Published, stats.Pending, stats.Failed, nil
 }
 
 func (r *SQLiteArticleRepository) Delete(ctx context.Context, id int64) error {
