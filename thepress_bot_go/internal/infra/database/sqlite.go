@@ -74,6 +74,7 @@ func NewSQLiteDB(dbPath string) *sqlx.DB {
 	CREATE INDEX IF NOT EXISTS idx_articles_status ON articles(status);
 	CREATE INDEX IF NOT EXISTS idx_articles_source_url ON articles(source_url);
 	CREATE INDEX IF NOT EXISTS idx_articles_created_at ON articles(created_at DESC);
+	CREATE INDEX IF NOT EXISTS idx_articles_status_created_at ON articles(status, created_at DESC);
 	`
 	if _, err := db.Exec(schema); err != nil {
 		log.Fatalf("Failed to create schema: %v", err)
