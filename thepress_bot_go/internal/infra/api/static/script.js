@@ -186,30 +186,35 @@ async function pollQueue() {
         const queue = await r.json();
         if (!queueBody) return;
         queueBody.innerHTML = queue.length ? "" : '<tr><td colspan="4" class="py-12 text-center text-slate-500 italic">Հերթը դատարկ է</td></tr>';
-        queue.forEach(item => {
-            const tr = document.createElement('tr');
-            tr.className = "border-b border-white/[0.02] hover:bg-white/[0.01] transition-colors cursor-pointer";
-            tr.onclick = (e) => { if(!e.target.closest('button')) showPreview(item); };
 
-            let status = item.status || 'pending';
-            let isFailed = status === 'failed';
-            let statusBadge = isFailed ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+        if (queue.length) {
+            const fragment = document.createDocumentFragment();
+            queue.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-white/[0.02] hover:bg-white/[0.01] transition-colors cursor-pointer";
+                tr.onclick = (e) => { if(!e.target.closest('button')) showPreview(item); };
 
-            let safeTitle = escapeHTML(item.title);
-            let imgUrl = item.image_url?.String || item.image_url || "";
-            let safeImageUrl = escapeHTML(imgUrl);
+                let status = item.status || 'pending';
+                let isFailed = status === 'failed';
+                let statusBadge = isFailed ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
 
-            tr.innerHTML = `
-                <td class="py-6 px-8"><img src="${safeImageUrl}" class="w-14 h-14 object-cover rounded-xl border border-white/10" onerror="this.src='/temp_image.jpg'"></td>
-                <td class="py-6 px-8"><div class="text-sm font-bold text-white mb-1 line-clamp-1">${safeTitle}</div></td>
-                <td class="py-6 px-8"><span class="px-3 py-1 rounded-full text-[9px] font-black uppercase border ${statusBadge}">${escapeHTML(status)}</span></td>
-                <td class="py-6 px-8 text-right">
-                    <button onclick="publishItem(${item.id})" class="text-emerald-400 hover:text-white mr-4"><i class="fa-solid fa-check"></i></button>
-                    <button onclick="deleteItem(${item.id})" class="text-rose-400 hover:text-white"><i class="fa-solid fa-trash"></i></button>
-                </td>
-            `;
-            queueBody.appendChild(tr);
-        });
+                let safeTitle = escapeHTML(item.title);
+                let imgUrl = getNullStr(item.image_url);
+                let safeImageUrl = escapeHTML(imgUrl);
+
+                tr.innerHTML = `
+                    <td class="py-6 px-8"><img src="${safeImageUrl}" class="w-14 h-14 object-cover rounded-xl border border-white/10" onerror="this.src='/temp_image.jpg'"></td>
+                    <td class="py-6 px-8"><div class="text-sm font-bold text-white mb-1 line-clamp-1">${safeTitle}</div></td>
+                    <td class="py-6 px-8"><span class="px-3 py-1 rounded-full text-[9px] font-black uppercase border ${statusBadge}">${escapeHTML(status)}</span></td>
+                    <td class="py-6 px-8 text-right">
+                        <button onclick="publishItem(${item.id})" class="text-emerald-400 hover:text-white mr-4"><i class="fa-solid fa-check"></i></button>
+                        <button onclick="deleteItem(${item.id})" class="text-rose-400 hover:text-white"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                `;
+                fragment.appendChild(tr);
+            });
+            queueBody.appendChild(fragment);
+        }
     } catch(e) {}
 }
 
@@ -266,7 +271,7 @@ async function publishItem(id) {
 function showPreview(item) {
     currentArticleId = item.id;
     document.getElementById('prev-title').innerText = item.title;
-    document.getElementById('prev-content').innerHTML = item.rewritten_content?.String || item.content;
+    document.getElementById('prev-content').innerHTML = getNullStr(item.rewritten_content) || item.content;
     
     const badgesContainer = document.getElementById('prev-badges');
     if (badgesContainer) {
@@ -278,15 +283,16 @@ function showPreview(item) {
             span.innerText = text;
             badgesContainer.appendChild(span);
         };
-        addBadge(item.category?.String, 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20');
-        if (item.focus_keywords?.String) {
-            item.focus_keywords.String.split(',').forEach(k => addBadge(k.trim(), 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'));
+        addBadge(getNullStr(item.category), 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20');
+        let keywords = getNullStr(item.focus_keywords);
+        if (keywords) {
+            keywords.split(',').forEach(k => addBadge(k.trim(), 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'));
         }
     }
     
     window.currentArticleData = item;
 
-    let imgUrl = item.image_url?.String || item.image_url || "";
+    let imgUrl = getNullStr(item.image_url);
     document.getElementById('prev-image').src = imgUrl;
     document.getElementById('prev-image').style.display = imgUrl ? 'block' : 'none';
     
@@ -297,10 +303,10 @@ function showPreview(item) {
 function openEditModal() {
     const item = window.currentArticleData || {};
     document.getElementById('edit-title').value = item.title || "";
-    document.getElementById('edit-content').value = item.rewritten_content?.String || item.content || "";
-    if(document.getElementById('edit-meta')) document.getElementById('edit-meta').value = item.meta_description?.String || "";
-    if(document.getElementById('edit-keywords')) document.getElementById('edit-keywords').value = item.focus_keywords?.String || "";
-    if(document.getElementById('edit-tags')) document.getElementById('edit-tags').value = item.tags?.String || "";
+    document.getElementById('edit-content').value = getNullStr(item.rewritten_content) || item.content || "";
+    if(document.getElementById('edit-meta')) document.getElementById('edit-meta').value = getNullStr(item.meta_description);
+    if(document.getElementById('edit-keywords')) document.getElementById('edit-keywords').value = getNullStr(item.focus_keywords);
+    if(document.getElementById('edit-tags')) document.getElementById('edit-tags').value = getNullStr(item.tags);
     
     document.getElementById('edit-modal').classList.remove('hidden');
 }
@@ -356,6 +362,13 @@ function escapeHTML(str) {
             "'": '&#39;',
             '"': '&quot;'
         }[tag]));
+}
+
+function getNullStr(obj) {
+    if (obj && typeof obj === 'object' && 'Valid' in obj && 'String' in obj) {
+        return obj.Valid ? obj.String : "";
+    }
+    return obj || "";
 }
 
 function addLog(msg, ts) {
