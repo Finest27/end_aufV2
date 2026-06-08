@@ -1,0 +1,3 @@
+## 2024-06-08 - [Frontend Rendering Performance: `DocumentFragment`]
+**Learning:** Rendering queue arrays by repeatedly calling `.appendChild()` inside a loop directly on the live DOM element (e.g., `queueBody`) forces the browser to recalculate layouts and repaint styles multiple times (layout thrashing/reflow bottleneck).
+**Action:** Always construct a `DocumentFragment` (`document.createDocumentFragment()`) before the loop, append elements to the fragment during iterations, and attach the fragment to the live DOM exactly once after the loop completes. This reduces rendering latency by drastically minimizing reflows.
