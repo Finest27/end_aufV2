@@ -1,4 +1,4 @@
-﻿package scraper
+package scraper
 
 import (
 	"context"
@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"thepress_bot_go/internal/infra/utils"
 	utls "github.com/refraction-networking/utls"
+	"thepress_bot_go/internal/infra/utils"
 )
 
 type StealthClient struct {
