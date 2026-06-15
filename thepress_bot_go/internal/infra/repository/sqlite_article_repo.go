@@ -120,11 +120,9 @@ func (r *SQLiteArticleRepository) GetRelated(ctx context.Context, id int64, limi
 func (r *SQLiteArticleRepository) GetStats(ctx context.Context) (published, pending, failed int, err error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
-	err = r.db.GetContext(ctx, &published, "SELECT COUNT(*) FROM articles WHERE status = 'published'")
-	if err != nil { return }
-	err = r.db.GetContext(ctx, &pending, "SELECT COUNT(*) FROM articles WHERE status IN ('pending', 'rewritten')")
-	if err != nil { return }
-	err = r.db.GetContext(ctx, &failed, "SELECT COUNT(*) FROM articles WHERE status = 'failed'")
+	// Bolt: Optimized 3 COUNT queries into a single query with conditional aggregation to fix N+1 inefficiency
+	query := "SELECT COALESCE(SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END), 0), COALESCE(SUM(CASE WHEN status IN ('pending', 'rewritten') THEN 1 ELSE 0 END), 0), COALESCE(SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END), 0) FROM articles"
+	err = r.db.QueryRowContext(ctx, query).Scan(&published, &pending, &failed)
 	return
 }
 
