@@ -132,16 +132,16 @@ func main() {
 }
 
 func (r *BotRunner) runScrapeLoop(ctx context.Context) {
-        currentTopicIndex := 0
-        for {
-                select {
-                case <-ctx.Done():
-                        return
-                default:
-                        // Optimization: only load config if needed or with some interval     
-                        cfg := config.Get()
-                        utils.BroadcastLog("--- [SCRAPE CYCLE START] ---")
-                        currentTopicIndex = r.useCase.ExecuteScrapeCycle(ctx, cfg, currentTopicIndex)
+	currentTopicIndex := 0
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		default:
+			// Optimization: only load config if needed or with some interval
+			cfg := config.Get()
+			utils.BroadcastLog("--- [SCRAPE CYCLE START] ---")
+			currentTopicIndex = r.useCase.ExecuteScrapeCycle(ctx, cfg, currentTopicIndex)
 
 			intervalMinutes := cfg.Bot.RunIntervalMinutes
 			if intervalMinutes < 5 {
@@ -219,4 +219,3 @@ func (r *BotRunner) runPublishLoop(ctx context.Context) {
 		}
 	}
 }
-
