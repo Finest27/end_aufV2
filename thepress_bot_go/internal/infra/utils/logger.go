@@ -45,14 +45,14 @@ func BroadcastEvent(eventType string, data interface{}) {
 		Timestamp: time.Now().Format("15:04:05"),
 		Data:      data,
 	}
-	
+
 	bytes, err := json.Marshal(event)
 	if err != nil {
 		return
 	}
-	
+
 	msg := string(bytes)
-	
+
 	Hub.mu.Lock()
 	defer Hub.mu.Unlock()
 	for ch := range Hub.clients {
@@ -72,7 +72,7 @@ func BroadcastLog(format string, v ...interface{}) {
 		Message:   logMsg,
 		Timestamp: time.Now().Format("15:04:05"),
 	}
-	
+
 	bytes, _ := json.Marshal(event)
 	msg := string(bytes)
 

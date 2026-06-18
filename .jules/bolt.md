@@ -1,0 +1,5 @@
+## 2024-05-18 - [SQLite Query Optimization & DocumentFragment]
+**Learning:** SQLite performance can be bottlenecked when repeatedly running aggregate queries like `COUNT(*)` in the same function (`GetStats`). Due to the application's heavy reliance on `sqlite_article_repo.go` for queue processing, executing multiple sequential aggregate queries causes excessive database locking and slows down API endpoints.
+Additionally, when rendering large datasets in the frontend queue (`script.js`), creating individual DOM elements and appending them sequentially (`queueBody.appendChild(tr)`) causes noticeable lag and reflows, which we mitigated using `DocumentFragment`.
+
+**Action:** Whenever fetching multiple aggregate statistics from the same table (e.g. published, pending, and failed counts), always combine them into a single conditional aggregation query using `COALESCE(SUM(CASE WHEN ... THEN 1 ELSE 0 END), 0)`. When processing repetitive DOM updates in the browser, always batch append operations using `DocumentFragment`.

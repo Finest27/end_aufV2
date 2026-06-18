@@ -12,3 +12,5 @@ test_build.exe
 # Temporary files
 temp_image.jpg
 thepress_bot_go/internal/infra/api/static/temp_image.jpg
+e2e/node_modules
+thepress_bot_go/e2e/node_modules

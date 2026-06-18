@@ -1,4 +1,4 @@
-﻿package utils
+package utils
 
 import (
 	"regexp"
@@ -21,11 +21,11 @@ func SanitizeHTML(html string) string {
 
 func CleanJSON(raw string) string {
 	raw = strings.TrimSpace(raw)
-	
+
 	// Find the first { and the last }
 	startIdx := strings.Index(raw, "{")
 	endIdx := strings.LastIndex(raw, "}")
-	
+
 	if startIdx != -1 && endIdx != -1 && endIdx > startIdx {
 		return raw[startIdx : endIdx+1]
 	}

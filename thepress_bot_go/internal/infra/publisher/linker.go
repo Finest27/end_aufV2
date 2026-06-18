@@ -3,9 +3,9 @@ package publisher
 import (
 	"context"
 	"fmt"
-	"thepress_bot_go/internal/domain/repository"
-	"thepress_bot_go/internal/config"
 	"strings"
+	"thepress_bot_go/internal/config"
+	"thepress_bot_go/internal/domain/repository"
 )
 
 type InternalLinker struct {
