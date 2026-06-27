@@ -1,10 +1,10 @@
-﻿package config
+package config
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"sync"
-	"fmt"
 
 	"github.com/jmoiron/sqlx"
 )
@@ -102,8 +102,8 @@ func loadFromSQLiteLocked() error {
 		RunIntervalMinutes     int    `db:"run_interval_minutes"`
 		PublishIntervalMinutes int    `db:"publish_interval_minutes"`
 		AutoPublish            bool   `db:"auto_publish"`
-		SystemPromptNvidia    string `db:"system_prompt_nvidia"`
-		SystemPromptModelsLab string `db:"system_prompt_modelslab"`
+		SystemPromptNvidia     string `db:"system_prompt_nvidia"`
+		SystemPromptModelsLab  string `db:"system_prompt_modelslab"`
 	}
 
 	var flat flatSettings
@@ -182,8 +182,8 @@ func saveConfigToSQLiteLocked(cfg Config) error {
 		"run_interval_minutes":     cfg.Bot.RunIntervalMinutes,
 		"publish_interval_minutes": cfg.Bot.PublishIntervalMinutes,
 		"auto_publish":             cfg.Bot.AutoPublish,
-		"system_prompt_nvidia":    cfg.Prompts.SystemPromptNvidia,
-		"system_prompt_modelslab": cfg.Prompts.SystemPromptModelsLab,
+		"system_prompt_nvidia":     cfg.Prompts.SystemPromptNvidia,
+		"system_prompt_modelslab":  cfg.Prompts.SystemPromptModelsLab,
 	}
 
 	tx, err := dbConn.Beginx()

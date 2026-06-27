@@ -1,0 +1,3 @@
+## 2024-06-27 - [Reduce latency by combining SQLite aggregates]
+**Learning:** For SQLite database interactions using SQLX, avoid executing multiple aggregate queries (e.g., `COUNT(*)`) on the same table individually, as it leads to multiple DB scans and unnecessary latency.
+**Action:** Combine them into a single query using conditional aggregation. Use `COALESCE(SUM(CASE WHEN ... THEN 1 ELSE 0 END), 0)` to reduce latency and prevent NULL returns when the table is empty.
