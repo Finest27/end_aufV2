@@ -1,0 +1,3 @@
+## 2025-06-29 - Fixed UI Injection Bugs
+**Learning:** In the Vanilla JS frontend, fields defined as `sql.NullString` in the Go backend are serialized as JSON objects (`{"String": "...", "Valid": true}`). The UI code was incorrectly accessing `obj?.String` or directly rendering these as `[object Object]`. Also implemented DocumentFragment batch insertion to optimize queue rendering speed and reduce reflow. Also replaced aggregate query `COUNT(*)` across statuses into one conditional aggregation.
+**Action:** Use `getNullStr(obj)` in Vanilla JS, and use conditional aggregation in SQL for batch `COUNT`s.
