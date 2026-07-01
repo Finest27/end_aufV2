@@ -4,6 +4,7 @@ import (
 	"context"
 	"embed"
 	"net/http"
+	"net/url"
 	"os"
 	"strconv"
 	"sync"
@@ -11,7 +12,6 @@ import (
 	"thepress_bot_go/internal/infra/repository"
 	"thepress_bot_go/internal/infra/utils"
 	"thepress_bot_go/internal/usecase"
-	"net/url"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/basicauth"
