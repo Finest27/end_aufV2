@@ -2,8 +2,8 @@ package repository
 
 import (
 	"context"
-	"sync"
 	"github.com/jmoiron/sqlx"
+	"sync"
 	"thepress_bot_go/internal/domain/models"
 	"thepress_bot_go/internal/infra/utils"
 )
@@ -24,12 +24,12 @@ func (r *SQLiteArticleRepository) Save(ctx context.Context, a *models.Article) e
 	// Using RETURNING id (supported in modern SQLite) to avoid extra SELECT
 	query := `INSERT INTO articles (source_url, title, content, status, image_url, category_id, retry_count)
                   VALUES (?, ?, ?, ?, ?, ?, 0) ON CONFLICT(source_url) DO NOTHING RETURNING id`
-	
+
 	err := r.db.GetContext(ctx, &a.ID, query, a.SourceURL, a.Title, a.Content, a.Status, a.ImageURL, a.CategoryID)
 	if err != nil {
 		// If nothing was inserted (DO NOTHING), we might need to get the existing ID if it is expected
 		if err.Error() == "sql: no rows in result set" {
-			return nil 
+			return nil
 		}
 		return err
 	}
@@ -120,12 +120,28 @@ func (r *SQLiteArticleRepository) GetRelated(ctx context.Context, id int64, limi
 func (r *SQLiteArticleRepository) GetStats(ctx context.Context) (published, pending, failed int, err error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
-	err = r.db.GetContext(ctx, &published, "SELECT COUNT(*) FROM articles WHERE status = 'published'")
-	if err != nil { return }
-	err = r.db.GetContext(ctx, &pending, "SELECT COUNT(*) FROM articles WHERE status IN ('pending', 'rewritten')")
-	if err != nil { return }
-	err = r.db.GetContext(ctx, &failed, "SELECT COUNT(*) FROM articles WHERE status = 'failed'")
-	return
+
+	// ⚡ Bolt Optimization: Use a single query with conditional aggregation to avoid multiple table scans
+	query := `
+		SELECT
+			COALESCE(SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END), 0) as published,
+			COALESCE(SUM(CASE WHEN status IN ('pending', 'rewritten') THEN 1 ELSE 0 END), 0) as pending,
+			COALESCE(SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END), 0) as failed
+		FROM articles
+	`
+
+	var stats struct {
+		Published int `db:"published"`
+		Pending   int `db:"pending"`
+		Failed    int `db:"failed"`
+	}
+
+	err = r.db.GetContext(ctx, &stats, query)
+	if err != nil {
+		return 0, 0, 0, err
+	}
+
+	return stats.Published, stats.Pending, stats.Failed, nil
 }
 
 func (r *SQLiteArticleRepository) Delete(ctx context.Context, id int64) error {

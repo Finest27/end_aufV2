@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	
+
 	"thepress_bot_go/internal/domain/services"
 	"thepress_bot_go/internal/infra/utils"
 	"time"
@@ -57,9 +57,11 @@ func (n *NvidiaProvider) ProcessImage(ctx context.Context, imageBytes []byte, pr
 	req.Header.Set("Authorization", "Bearer "+n.APIKey)
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := n.Client.Do(req)
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
 	defer resp.Body.Close()
-	
+
 	var result struct {
 		Artifacts []struct {
 			Base64 string `json:"base64"`
@@ -68,7 +70,9 @@ func (n *NvidiaProvider) ProcessImage(ctx context.Context, imageBytes []byte, pr
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		return nil, fmt.Errorf("failed to decode response: %w", err)
 	}
-	if len(result.Artifacts) == 0 { return nil, fmt.Errorf("no image returned") }
+	if len(result.Artifacts) == 0 {
+		return nil, fmt.Errorf("no image returned")
+	}
 	return base64.StdEncoding.DecodeString(result.Artifacts[0].Base64)
 }
 
@@ -88,29 +92,29 @@ func (n *NvidiaProvider) ProcessArticle(ctx context.Context, title, content stri
 
 	// Stage 2: Localization & Stylistic Adaptation (Armenian) and JSON output
 	userPrompt := fmt.Sprintf("Based on these facts, write a high-quality journalistic article in Armenian.\nFacts:\n%s", facts)
-	
+
 	var res *services.AIResult
 	var lastErr error
-	
+
 	// Circuit Breaker / Fallback Logic
 	for _, model := range n.TextModels {
 		res, lastErr = n.tryModel(ctx, url, model, userPrompt)
-		if lastErr == nil && res != nil { 
+		if lastErr == nil && res != nil {
 			utils.BroadcastLog("[AI SUCCESS] Article rewritten successfully using %s", model)
-			return res, nil 
+			return res, nil
 		}
-		
+
 		// SCHEME 2: AI Self-Correction if JSON is invalid
 		if lastErr != nil && (res == nil) {
 			utils.BroadcastLog("[AI] JSON error with %s, attempting self-correction...", model)
 			retryPrompt := userPrompt + "\n\nCRITICAL: Your previous response was not a valid JSON. Output ONLY the JSON object, no markdown, no conversational text. Include fields: rewritten, description, keywords, slug, category, tags, image_alt."
 			res, lastErr = n.tryModel(ctx, url, model, retryPrompt)
-			if lastErr == nil && res != nil { 
+			if lastErr == nil && res != nil {
 				utils.BroadcastLog("[AI SUCCESS] Article rewritten successfully after correction using %s", model)
-				return res, nil 
+				return res, nil
 			}
 		}
-		
+
 		utils.BroadcastLog("[AI] Model %s failed: %v", model, lastErr)
 		time.Sleep(2 * time.Second)
 	}
@@ -137,13 +141,15 @@ func (n *NvidiaProvider) tryModel(ctx context.Context, url, model, prompt string
 			{"role": "system", "content": n.SystemPrompt},
 			{"role": "user", "content": prompt},
 		},
-		"temperature": 0.2,
+		"temperature":     0.2,
 		"response_format": map[string]string{"type": "json_object"},
 	}
-	
+
 	raw, err := n.executeRequest(ctx, url, bodyData)
-	if err != nil { return nil, err }
-	
+	if err != nil {
+		return nil, err
+	}
+
 	var aiRes services.AIResult
 	clean := utils.CleanJSON(raw)
 	if err := json.Unmarshal([]byte(clean), &aiRes); err != nil {
@@ -164,13 +170,15 @@ func (n *NvidiaProvider) executeRequest(ctx context.Context, url string, bodyDat
 	req.Header.Set("Authorization", "Bearer "+n.APIKey)
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := n.Client.Do(req)
-	if err != nil { return "", err }
+	if err != nil {
+		return "", err
+	}
 	defer resp.Body.Close()
-	
+
 	if resp.StatusCode != 200 {
 		return "", fmt.Errorf("API error %d", resp.StatusCode)
 	}
-	
+
 	var result struct {
 		Choices []struct {
 			Message struct {
@@ -181,7 +189,9 @@ func (n *NvidiaProvider) executeRequest(ctx context.Context, url string, bodyDat
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		return "", fmt.Errorf("failed to decode response: %w", err)
 	}
-	if len(result.Choices) == 0 { return "", fmt.Errorf("no response") }
+	if len(result.Choices) == 0 {
+		return "", fmt.Errorf("no response")
+	}
 	return result.Choices[0].Message.Content, nil
 }
 

@@ -196,7 +196,7 @@ async function pollQueue() {
             let statusBadge = isFailed ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
 
             let safeTitle = escapeHTML(item.title);
-            let imgUrl = item.image_url?.String || item.image_url || "";
+            let imgUrl = getNullStr(item.image_url);
             let safeImageUrl = escapeHTML(imgUrl);
 
             tr.innerHTML = `
@@ -266,7 +266,7 @@ async function publishItem(id) {
 function showPreview(item) {
     currentArticleId = item.id;
     document.getElementById('prev-title').innerText = item.title;
-    document.getElementById('prev-content').innerHTML = item.rewritten_content?.String || item.content;
+    document.getElementById('prev-content').innerHTML = getNullStr(item.rewritten_content) || item.content;
     
     const badgesContainer = document.getElementById('prev-badges');
     if (badgesContainer) {
@@ -278,15 +278,16 @@ function showPreview(item) {
             span.innerText = text;
             badgesContainer.appendChild(span);
         };
-        addBadge(item.category?.String, 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20');
-        if (item.focus_keywords?.String) {
-            item.focus_keywords.String.split(',').forEach(k => addBadge(k.trim(), 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'));
+        addBadge(getNullStr(item.category), 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20');
+        const keywords = getNullStr(item.focus_keywords);
+        if (keywords) {
+            keywords.split(',').forEach(k => addBadge(k.trim(), 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'));
         }
     }
     
     window.currentArticleData = item;
 
-    let imgUrl = item.image_url?.String || item.image_url || "";
+    let imgUrl = getNullStr(item.image_url);
     document.getElementById('prev-image').src = imgUrl;
     document.getElementById('prev-image').style.display = imgUrl ? 'block' : 'none';
     
@@ -297,10 +298,10 @@ function showPreview(item) {
 function openEditModal() {
     const item = window.currentArticleData || {};
     document.getElementById('edit-title').value = item.title || "";
-    document.getElementById('edit-content').value = item.rewritten_content?.String || item.content || "";
-    if(document.getElementById('edit-meta')) document.getElementById('edit-meta').value = item.meta_description?.String || "";
-    if(document.getElementById('edit-keywords')) document.getElementById('edit-keywords').value = item.focus_keywords?.String || "";
-    if(document.getElementById('edit-tags')) document.getElementById('edit-tags').value = item.tags?.String || "";
+    document.getElementById('edit-content').value = getNullStr(item.rewritten_content) || item.content || "";
+    if(document.getElementById('edit-meta')) document.getElementById('edit-meta').value = getNullStr(item.meta_description);
+    if(document.getElementById('edit-keywords')) document.getElementById('edit-keywords').value = getNullStr(item.focus_keywords);
+    if(document.getElementById('edit-tags')) document.getElementById('edit-tags').value = getNullStr(item.tags);
     
     document.getElementById('edit-modal').classList.remove('hidden');
 }
@@ -344,6 +345,13 @@ async function loadAnalytics() {
         document.getElementById('stat-pending').innerText = data.pending_queue || 0;
         document.getElementById('stat-errors').innerText = data.errors || 0;
     } catch(e) {}
+}
+
+function getNullStr(obj) {
+    if (obj && typeof obj === 'object' && 'String' in obj) {
+        return obj.Valid ? obj.String : "";
+    }
+    return obj || "";
 }
 
 function escapeHTML(str) {
