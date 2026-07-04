@@ -1,0 +1,16 @@
+node_modules
+e2e/node_modules/
+e2e/test-results/
+server.log
+bot_ultimate.db
+bot_ultimate.db-shm
+bot_ultimate.db-wal
+patch.diff
+patch2.diff
+package-lock.json
+package.json
+e2e/package-lock.json
+e2e/package.json
+screenshot-edit.png
+screenshot-preview.png
+screenshot-queue.png
