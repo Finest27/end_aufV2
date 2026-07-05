@@ -1,0 +1,3 @@
+## 2024-07-05 - [Backend] Optimizing Multiple Aggregate Queries in SQLite
+**Learning:** Using `db.GetContext` for multiple `SELECT COUNT(*)` queries sequentially introduces significant database roundtrips and locking overhead, especially over a network or with high concurrency. In this app's SQLite context, it triggers multiple reads on the same table.
+**Action:** Always combine multiple aggregate counts into a single query using conditional aggregation `COALESCE(SUM(CASE WHEN ... THEN 1 ELSE 0 END), 0)`. This reduces network/query latency, ensures single-pass scanning in SQLite, and prevents nil reference errors when the table is empty.
