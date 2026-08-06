@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"database/sql"
+	"strings"
 	"thepress_bot_go/internal/config"
 	"thepress_bot_go/internal/domain/models"
 	"thepress_bot_go/internal/domain/repository"
@@ -150,16 +151,38 @@ func (u *ArticleUseCase) ExecuteAICycle(ctx context.Context, cfg config.Config) 
 	}
 }
 
+func countWords(s string) int {
+	return len(strings.Fields(s))
+}
+
 func (u *ArticleUseCase) processWithAI(ctx context.Context, art *models.Article, aiProv services.AIProvider) {
 	aiCtx, cancel := context.WithTimeout(ctx, 300*time.Second)
 	defer cancel()
 
 	res, err := aiProv.ProcessArticle(aiCtx, art.Title, art.Content)
 	if err == nil && res != nil {
+		const minWords = 600
+		wc := countWords(res.RewrittenContent)
+		if wc < minWords {
+			utils.BroadcastLog("[AI WARNING] Article too short: %d words (minimum %d). Scheduling retry.", wc, minWords)
+			art.Status = "failed"
+			art.RetryCount++
+			delay := 5 * time.Minute
+			art.NextRetryAt = sql.NullTime{Time: time.Now().Add(delay), Valid: true}
+			if err2 := u.repo.Update(ctx, art); err2 != nil {
+				utils.BroadcastLog("[SYSTEM ERROR] Failed to update short-article status: %v", err2)
+			}
+			return
+		}
+		utils.BroadcastLog("[AI] Word count OK: %d words.", wc)
+		// Update title only if AI returned a non-empty one
+		if res.Title != "" {
+			art.Title = res.Title
+		}
 		art.Status = "rewritten"
 		art.RewrittenContent = sql.NullString{String: res.RewrittenContent, Valid: true}
 		art.MetaDescription = sql.NullString{String: res.MetaDescription, Valid: true}
-		art.Slug = sql.NullString{String: res.Slug, Valid: true}
+		art.Slug = sql.NullString{String: utils.SanitizeSlug(res.Slug), Valid: true}
 		art.ImageAlt = sql.NullString{String: res.ImageAlt, Valid: true}
 		art.FocusKeywords = sql.NullString{String: res.FocusKeywords, Valid: true}
 		art.Category = sql.NullString{String: res.Category, Valid: true}

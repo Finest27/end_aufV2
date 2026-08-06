@@ -19,6 +19,19 @@ func SanitizeHTML(html string) string {
 	return strings.TrimSpace(clean)
 }
 
+func SanitizeSlug(slug string) string {
+	slug = strings.ToLower(strings.TrimSpace(slug))
+
+	// Replace non-alphanumeric characters with hyphens
+	re := regexp.MustCompile(`[^a-z0-9]+`)
+	slug = re.ReplaceAllString(slug, "-")
+
+	// Remove leading and trailing hyphens
+	slug = strings.Trim(slug, "-")
+
+	return slug
+}
+
 func CleanJSON(raw string) string {
 	raw = strings.TrimSpace(raw)
 	

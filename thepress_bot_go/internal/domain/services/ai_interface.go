@@ -5,6 +5,7 @@ import (
 )
 
 type AIResult struct {
+	Title            string `json:"title"`
 	RewrittenContent string `json:"rewritten"`
 	MetaDescription  string `json:"description"`
 	FocusKeywords    string `json:"keywords"`

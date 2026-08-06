@@ -79,11 +79,48 @@ func (n *NvidiaProvider) ProcessArticle(ctx context.Context, title, content stri
 
 	// Multi-Stage Rewriting Pipeline
 	// Stage 1: Extraction & Summarization
-	stage1Prompt := fmt.Sprintf("Extract the core facts, entities, and primary narrative from this article.\nTitle: %s\nContent: %s", title, content)
-	facts, err := n.runSimpleCompletion(ctx, url, n.TextModels[0], stage1Prompt)
-	if err != nil {
-		utils.BroadcastLog("[AI WARNING] Stage 1 (Extraction) failed, falling back to direct rewrite.")
-		facts = content // fallback
+	stage1Prompt := fmt.Sprintf(`You are a research editor preparing background material for a journalist.
+
+TASK: Analyze the article below and produce an ENRICHED RESEARCH BRIEF that includes:
+
+1. CORE FACTS (from the article):
+   - Key named entities (people, organizations, places, dates)
+   - Verified statistics and data points
+   - Direct quotes (if any)
+   - Sequence of events in chronological order
+
+2. ESSENTIAL CONTEXT (add from your knowledge if widely known):
+   - Historical background relevant to this story
+   - Why this matters — the stakes and broader implications
+   - Who is affected and how
+   - Any relevant trends, patterns, or precedents
+
+3. STORY ANGLES:
+   - The single most newsworthy element
+   - Follow-up questions a reader would naturally ask
+   - A plausible "what happens next" scenario
+
+OUTPUT: Write this as flowing prose sections. Be thorough — the journalist needs
+enough material to write a complete 750-900 word article entirely from your brief.
+
+Article Title: %s
+
+Article Content:
+%s`, title, content)
+
+	var facts string
+	var stage1Err error
+	for _, m := range n.TextModels {
+		facts, stage1Err = n.runSimpleCompletion(ctx, url, m, stage1Prompt)
+		if stage1Err == nil && len(facts) > 100 {
+			utils.BroadcastLog("[AI] Stage 1 enrichment complete using %s (%d chars)", m, len(facts))
+			break
+		}
+		utils.BroadcastLog("[AI WARNING] Stage 1 failed with %s: %v. Trying next model.", m, stage1Err)
+	}
+	if stage1Err != nil || len(facts) < 100 {
+		utils.BroadcastLog("[AI WARNING] All Stage 1 models failed. Using raw content for Stage 2.")
+		facts = fmt.Sprintf("Title: %s\n\n%s", title, content)
 	}
 
 	// Stage 2: Localization & Stylistic Adaptation (Armenian) and JSON output
@@ -122,10 +159,11 @@ func (n *NvidiaProvider) runSimpleCompletion(ctx context.Context, url, model, pr
 	bodyData := map[string]interface{}{
 		"model": model,
 		"messages": []map[string]string{
-			{"role": "system", "content": "You are an expert journalist. Extract facts objectively."},
+			{"role": "system", "content": "You are a research editor and expert journalist. Provide thorough, well-structured analysis."},
 			{"role": "user", "content": prompt},
 		},
 		"temperature": 0.1,
+		"max_tokens":  2048,
 	}
 	return n.executeRequest(ctx, url, bodyData)
 }
@@ -137,7 +175,7 @@ func (n *NvidiaProvider) tryModel(ctx context.Context, url, model, prompt string
 			{"role": "system", "content": n.SystemPrompt},
 			{"role": "user", "content": prompt},
 		},
-		"temperature": 0.2,
+		"temperature": 0.6,
 		"response_format": map[string]string{"type": "json_object"},
 	}
 	

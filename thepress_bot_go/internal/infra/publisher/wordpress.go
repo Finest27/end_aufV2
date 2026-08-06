@@ -45,7 +45,57 @@ func (wp *WPClient) doRequest(req *http.Request) (*http.Response, error) {
 	return wp.Client.Do(req)
 }
 
-func (wp *WPClient) UploadImageFromURL(imageURL, altText string) (int, error) {
+func (wp *WPClient) resolveOrCreateTags(tagsStr string) []int {
+	if tagsStr == "" {
+		return []int{}
+	}
+
+	tagNames := strings.Split(tagsStr, ",")
+	var tagIDs []int
+
+	for _, name := range tagNames {
+		name = strings.TrimSpace(name)
+		if name == "" { continue }
+
+		importUrlParams := strings.Replace(name, " ", "+", -1)
+
+		// First try to find the tag
+		req, errReq := http.NewRequest("GET", fmt.Sprintf("%s/wp-json/wp/v2/tags?search=%s", wp.BaseURL, importUrlParams), nil)
+		if errReq != nil {
+			utils.BroadcastLog("[PUBLISHER WARNING] Failed to create request for tag: %s", name)
+			continue
+		}
+		resp, err := wp.doRequest(req)
+		if err == nil {
+			defer resp.Body.Close()
+			var existingTags []struct{ ID int `json:"id"` }
+			if err := json.NewDecoder(resp.Body).Decode(&existingTags); err == nil && len(existingTags) > 0 {
+				tagIDs = append(tagIDs, existingTags[0].ID)
+				continue
+			}
+		}
+
+		// If not found, try to create it
+		payload, _ := json.Marshal(map[string]string{"name": name})
+		req, errReq = http.NewRequest("POST", wp.BaseURL+"/wp-json/wp/v2/tags", bytes.NewBuffer(payload))
+		if errReq != nil {
+			utils.BroadcastLog("[PUBLISHER WARNING] Failed to create request for tag creation: %s", name)
+			continue
+		}
+		req.Header.Set("Content-Type", "application/json")
+		resp, err = wp.doRequest(req)
+		if err == nil {
+			defer resp.Body.Close()
+			var newTag struct{ ID int `json:"id"` }
+			if err := json.NewDecoder(resp.Body).Decode(&newTag); err == nil && newTag.ID > 0 {
+				tagIDs = append(tagIDs, newTag.ID)
+			}
+		}
+	}
+	return tagIDs
+}
+
+func (wp *WPClient) UploadImageFromURL(imageURL, altText, articleTitle string) (int, error) {
 	if imageURL == "" {
 		return 0, nil
 	}
@@ -69,10 +119,16 @@ func (wp *WPClient) UploadImageFromURL(imageURL, altText string) (int, error) {
 		imgBytes, err := os.ReadFile(temp)
 		if err == nil {
 			utils.BroadcastLog("[MEDIA PIPELINE] AI processing image (inpainting/cleaning)...")
-			processed, err := wp.AI.ProcessImage(context.Background(), imgBytes, "Clean news photo")
+		imagePrompt := "Clean news photo for article: " + articleTitle
+		processed, err := wp.AI.ProcessImage(context.Background(), imgBytes, imagePrompt)
+
 			if err == nil && len(processed) > 0 {
-				utils.BroadcastLog("[MEDIA PIPELINE] AI processing successful, saving enhanced image.")
-				_ = os.WriteFile(temp, processed, 0644)
+				if len(processed) < 10*1024 {
+					utils.BroadcastLog("[MEDIA PIPELINE WARNING] AI generated image is less than 10KB. Possible corruption.")
+				} else {
+					utils.BroadcastLog("[MEDIA PIPELINE] AI processing successful, saving enhanced image.")
+					_ = os.WriteFile(temp, processed, 0644)
+				}
 			} else {
 				utils.BroadcastLog("[MEDIA PIPELINE WARNING] AI image processing failed or returned empty: %v", err)
 			}
@@ -214,7 +270,7 @@ func (wp *WPClient) Publish(article *models.Article, catID int) (string, error) 
 	
 	featID := 0
 	if article.ImageURL.Valid {
-		id, err := wp.UploadImageFromURL(article.ImageURL.String, article.ImageAlt.String)
+		id, err := wp.UploadImageFromURL(article.ImageURL.String, article.ImageAlt.String, article.Title)
 		if err == nil {
 			featID = id
 		} else {
@@ -222,14 +278,23 @@ func (wp *WPClient) Publish(article *models.Article, catID int) (string, error) 
 		}
 	}
 
+	tagIDs := wp.resolveOrCreateTags(article.Tags.String)
+
 	payload, err := json.Marshal(map[string]interface{}{
 		"title":          article.Title,
 		"content":        content,
 		"status":         "publish",
 		"categories":     []int{catID},
+		"tags":           tagIDs,
 		"excerpt":        article.MetaDescription.String,
 		"featured_media": featID,
 		"slug":           article.Slug.String,
+		"meta": map[string]string{
+			"yoast_wpseo_metadesc": article.MetaDescription.String,
+			"rank_math_description": article.MetaDescription.String,
+			"yoast_wpseo_focuskw": article.FocusKeywords.String,
+			"rank_math_focus_keyword": article.FocusKeywords.String,
+		},
 	})
 	if err != nil {
 		return "", fmt.Errorf("failed to marshal payload: %w", err)
